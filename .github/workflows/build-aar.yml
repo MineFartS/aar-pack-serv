@@ -1,0 +1,63 @@
+name: Build and Publish AAR to GitHub Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+
+      REPO_URL:
+        description: 'GitHub Repo URL'
+        required: true
+
+      COMMIT_HASH:
+        description: 'Commit Hash or Tag'
+        required: true
+
+      TASK_NAME:
+        description: 'Gradle Task Name (e.g., :my-lib:assembleRelease)'
+        required: true
+
+      ARTIFACT_ID:
+        description: 'Artifact Id'
+        required: true
+
+      AAR_FILTER:
+        description: 'AAR filename filter'
+        required: false
+        default: '*-release.aar'
+
+jobs:
+  build-and-publish:
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+    
+    env:
+      REPO_URL: ${{ inputs.REPO_URL }}
+      COMMIT_HASH: ${{ inputs.COMMIT_HASH }}
+      TASK_NAME: ${{ inputs.TASK_NAME }}
+      AAR_FILTER: ${{ inputs.AAR_FILTER }}
+      ARTIFACT_ID: ${{ inputs.ARTIFACT_ID }}
+
+    steps:
+      - name: Checkout Scripts Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Build and Package AAR
+        shell: pwsh
+        run: ./run.ps1
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./maven-repo
+          keep_files: true
+
